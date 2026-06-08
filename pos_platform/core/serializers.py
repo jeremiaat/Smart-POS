@@ -1,3 +1,4 @@
+from django.db.models import Sum
 from rest_framework import serializers
 from .models import Store, User, Product, Inventory, Sale, SaleItem, Payment, Refund, Subscription, AuditLog
 
@@ -97,8 +98,24 @@ class RefundSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def validate(self, data):
-        if data['amount'] > data['sale'].total_amount:
-            raise serializers.ValidationError("Refund exceeds sale total")
+        quantity = data.get('quantity')
+        if quantity is not None and quantity <= 0:
+            raise serializers.ValidationError("Refund quantity must be positive")
+
+        sale = data.get('sale')
+        product = data.get('product')
+        sold_quantity = (
+            SaleItem.objects
+            .filter(sale=sale, product=product)
+            .aggregate(total=Sum('quantity'))['total']
+        )
+
+        if not sold_quantity:
+            raise serializers.ValidationError("Product was not part of this sale")
+
+        if quantity is not None and quantity > sold_quantity:
+            raise serializers.ValidationError("Refund quantity exceeds quantity sold")
+
         return data
 
 

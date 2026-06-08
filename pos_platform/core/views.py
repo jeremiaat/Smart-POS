@@ -62,17 +62,16 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
 
-        try:
-            user = User.objects.get(username=request.data["username"])
-
-            if user.must_change_password and user.role != "admin":
-                return Response(
-                    {"detail": "Password change required"},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-        except User.DoesNotExist:
-            pass
+        # Surface the password-change requirement to the client without
+        # withholding the token. Returning 403 here would leave the user
+        # unable to reach the (authenticated) change-password endpoint.
+        if response.status_code == status.HTTP_200_OK:
+            try:
+                user = User.objects.get(username=request.data.get("username"))
+                if user.must_change_password and user.role != "admin":
+                    response.data["must_change_password"] = True
+            except User.DoesNotExist:
+                pass
 
         return response
 
