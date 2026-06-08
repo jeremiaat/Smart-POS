@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Receipt #{{ sale.id }}</title>
+    <style>
+        body { font-family: monospace; }
+        h2, p { text-align: center; margin: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 4px; }
+        .totals { text-align: right; margin-top: 10px; }
+        .footer { text-align: center; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>{{ sale.store.name|default:"SUPERMARKET" }}</h2>
+    <p>{{ sale.store.address|default:"Lorem ipsum 258" }}</p>
+    <p>Tel: {{ sale.store.phone|default:"+456-468-987-02" }}</p>
+
+    <p>Cashier: {{ sale.user.username }}</p>
+    <p>Manager: {{ sale.store.manager.username }}</p>
+
+    <table>
+        <tr><th>Name</th><th>Qty</th><th>Price</th></tr>
+        {% for item in items %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>${{ item.price }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="totals">
+        <p>Sub Total: ${{ sale.total_amount }}</p>
+        {% if sale.payment %}
+            <p>{{ sale.payment.method|upper }}: ${{ sale.payment.amount }}</p>
+            {% if sale.payment.amount|floatformat:2 > sale.total_amount %}
+                <p>Change: ${{ sale.payment.amount|floatformat:2|add:"-sale.total_amount" }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="footer">
+        <p>THANK YOU!</p>
+        <p>Glad to see you again!</p>
+    </div>
+</body>
+</html>
