@@ -1,5 +1,7 @@
 # Django & DRF imports
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import F
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
@@ -49,10 +51,14 @@ from .serializers import (
 
 class IsAdminOrOwner(BasePermission):
     def has_permission(self, request, view):
-        if request.user.role == "admin":
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+
+        if user.role == "admin":
             return True
 
-        if request.user.role == "owner":
+        if user.role == "owner":
             return view.action in ["list", "retrieve", "create"]
 
         return False
@@ -87,6 +93,14 @@ class PasswordChangeView(APIView):
         if not new_password:
             return Response(
                 {"detail": "New password required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            return Response(
+                {"new_password": exc.messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
