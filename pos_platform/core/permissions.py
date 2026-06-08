@@ -1,18 +1,23 @@
 from rest_framework.permissions import BasePermission
-from rest_framework.permissions import BasePermission
+
+
+def _has_role(request, roles):
+    user = request.user
+    return bool(user and user.is_authenticated and user.role in roles)
+
 
 class IsOwner(BasePermission):
     def has_permission(self, request, view):
-        return request.user.role == "owner"
+        return _has_role(request, ['owner'])
 
 class IsOwnerOrManager(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ['owner', 'manager']
+        return _has_role(request, ['owner', 'manager'])
 
 class IsCashier(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'cashier'
+        return _has_role(request, ['cashier'])
 
 class IsAdmin(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'admin'
+        return _has_role(request, ['admin'])
